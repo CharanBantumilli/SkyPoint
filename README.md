@@ -1,135 +1,178 @@
-# 🖱️ SkyPoint
-### Gesture-Based Virtual Mouse Using Computer Vision
+# SkyPoint
 
-[![Python](https://img.shields.io/badge/Python-3.10-blue)](https://www.python.org/)
-[![OpenCV](https://img.shields.io/badge/OpenCV-Computer%20Vision-green)](https://opencv.org/)
-[![MediaPipe](https://img.shields.io/badge/MediaPipe-Hand%20Tracking-orange)](https://ai.google.dev/edge/mediapipe/solutions/guide)
-[![Status](https://img.shields.io/badge/Status-Active-success)](#)
-[![License](https://img.shields.io/badge/License-MIT-blue)](./LICENSE)
+![Python](https://img.shields.io/badge/Python-3.10-blue)
+![OpenCV](https://img.shields.io/badge/OpenCV-Computer%20Vision-green)
+![MediaPipe](https://img.shields.io/badge/MediaPipe-Hand%20Tracking-orange)
+![License](https://img.shields.io/badge/License-MIT-blue)
 
-SkyPoint is a **gesture-controlled virtual mouse** that allows users to control their computer **without touching a physical mouse or trackpad**.
+SkyPoint is a gesture-controlled virtual mouse built with Python, OpenCV, and MediaPipe. It uses a webcam to track an index finger and hand gestures, converting them into cursor movement, clicks, dragging, and right-click actions.
 
-Using **computer vision and real-time hand tracking**, SkyPoint detects hand gestures from a webcam and converts them into **mouse actions** such as cursor movement, clicking, dragging, and right-clicking.
+> **Platform note:** Camera permissions and PyAutoGUI support vary by operating system.
 
-This project demonstrates **touchless human–computer interaction (HCI)** using **Python, OpenCV, and MediaPipe**.
+## Features
 
+- Real-time tracking of 21 MediaPipe hand landmarks
+- Cursor control with the index fingertip
+- Adaptive cursor smoothing with fast-movement response
+- Thumb-index pinch detection for left clicks
+- Pinch-and-hold support for dragging
+- Pinky-up plus closed-finger gesture for right-clicking
+- On-screen hand landmarks, cursor marker, instructions, and pinch distance
+- Automatic screen-edge clamping
 
-## Project Status
-
-SkyPoint is currently in a **demo / beta stage**.  
-
-This version focuses on demonstrating the **core concept of gesture-based mouse control using hand tracking**.
-
-The project will continue evolving as improvements and refinements are made over time.
-
-
-# Features
-
-### Real-Time Hand Tracking
-Detects **21 hand landmarks** using MediaPipe for accurate gesture recognition.
-
-### Gesture-Based Mouse Control
+## Controls
 
 | Gesture | Action |
-|-------|-------|
-| Move Index Finger | Move Cursor |
-| Thumb + Index Pinch | Left Click |
-| Hold Pinch | Drag |
-| Pinky Up + Fist | Right Click |
+|---|---|
+| Move the index finger | Move the mouse cursor |
+| Bring thumb and index fingertip together | Perform a left click |
+| Hold the pinch for more than 0.5 seconds | Start dragging |
+| Release the pinch | Stop dragging |
+| Raise the pinky while closing the index, middle, and ring fingers | Perform a right click |
 
-### Smooth Cursor Movement
-Uses an **adaptive smoothing algorithm** to reduce cursor jitter and improve precision.
+## Requirements
 
-### Accurate Screen Mapping
-Maps camera coordinates to the entire screen resolution.
+- Python 3.10 or 3.11 recommended
+- A webcam
+- A desktop environment supported by PyAutoGUI
+- `pip` and virtual-environment support
 
-### Intelligent Gesture Detection
-Supports detection for:
+## Installation
 
-- Tap gestures  
-- Hold gestures  
-- Drag gestures  
-- Right-click gestures  
+### 1. Clone the repository
 
-### Visual Feedback
-The system displays:
+```bash
+git clone https://github.com/CharanBantumilli/SkyPoint.git
+cd SkyPoint
+```
 
-- Virtual cursor marker
-- Gesture instructions
-- Pinch distance indicator
+### 2. Create and activate a virtual environment
 
+**Windows:**
 
-# How It Works
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+```
 
-SkyPoint processes webcam input through the following pipeline:
+**macOS/Linux:**
 
-### Camera Capture
-Frames are captured from the webcam using **OpenCV**.
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
 
-### Hand Landmark Detection
-**MediaPipe Hands** detects and tracks **21 hand landmarks**.
+### 3. Install dependencies
 
-### Gesture Recognition
-Distances between landmarks determine gestures.
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+> The `mediapipe-silicon` package is platform-specific and may not install on every Python or operating-system combination. If installation fails, install the standard packages:
+
+```bash
+python -m pip install "opencv-python>=4.8" "mediapipe>=0.10" "pyautogui>=0.9"
+```
+
+## Usage
+
+```bash
+python SkyPoint.py
+```
+
+1. Allow webcam access if prompted.
+2. Position one hand clearly in front of the camera.
+3. Move your index fingertip to control the cursor.
+4. Pinch your thumb and index finger to click.
+5. Hold the pinch for longer than 0.5 seconds to drag.
+6. Close the webcam window or press `Ctrl+C` in the terminal to exit.
+
+## How It Works
+
+1. OpenCV captures and flips the webcam feed.
+2. MediaPipe Hands detects one hand and identifies 21 landmarks.
+3. The index fingertip is mapped to desktop screen coordinates.
+4. Exponential moving-average smoothing reduces cursor jitter.
+5. The normalized thumb-index distance detects left-click gestures.
+6. PyAutoGUI translates detected gestures into desktop mouse actions.
+
+The pinch distance is calculated from normalized MediaPipe landmark coordinates:
 
 ```python
 pinch_dist = get_normalized_distance(hand, 4, 8)
 ```
-### Cursor Mapping
-The index fingertip coordinates are mapped to the screen coordinates so that hand movement directly controls the mouse pointer.
 
-This converts the **camera position of the index finger** into the **actual screen cursor position**.
+- Landmark `4` is the thumb tip.
+- Landmark `8` is the index-finger tip.
 
-### Cursor Smoothing
-An **Exponential Moving Average (EMA)** smoothing algorithm is used to make cursor movement natural and reduce jitter.
+## Configuration
 
+Adjust these values near the top of `SkyPoint.py`:
 
-# Installation
+| Parameter | Default | Description |
+|---|---:|---|
+| `SMOOTHING_FACTOR` | `0.15` | Lower values move more smoothly but lag more; higher values respond faster. |
+| `PINCH_THRESHOLD` | `0.045` | Maximum normalized thumb-index distance considered a pinch. |
+| `DRAG_THRESHOLD` | `0.06` | Drag threshold value defined in the configuration. |
+| `CLICK_COOLDOWN` | `0.4` | Minimum seconds between left-click actions. |
 
-### Clone the Repository
+The webcam requests 1280×720 resolution and 30 FPS when supported by the camera driver.
 
+## Project Structure
+
+```text
+SkyPoint/
+├── SkyPoint.py       # Webcam capture, gesture recognition, and mouse control
+├── requirements.txt  # Python dependencies
+├── README.md         # Project documentation
+├── LICENSE           # MIT license
+└── .gitignore
 ```
-git clone https://github.com/yourusername/skypoint.git  
-cd skypoint
-```
-### Install Dependencies
-```
-pip install opencv-python mediapipe pyautogui
-```
-Or install from requirements file:
-```
-pip install -r requirements.txt
-```
 
-# Run the Project
-```
-python SkyPoint.py
-```
-Your webcam will start and SkyPoint will begin detecting gestures.
+## Troubleshooting
 
+### Webcam cannot open
 
-# Gesture Controls
+- Confirm another application is not already using the camera.
+- Grant camera permissions to your terminal or Python environment.
+- Try changing `cv2.VideoCapture(0)` in `SkyPoint.py` to another camera index, such as `1`.
 
-| Gesture | Action |
-|------|------|
-| Move Index Finger | Move Cursor |
-| Thumb + Index Pinch | Left Click |
-| Hold Pinch (>0.5s) | Drag |
-| Pinky Up + Closed Fingers | Right Click |
+### Hand is not detected
 
+- Improve lighting and remove strong backlight behind the hand.
+- Keep one hand fully visible and avoid overly fast movement.
+- Adjust `min_detection_confidence` or `min_tracking_confidence` in `SkyPoint.py` if detection is unreliable.
 
-# Configuration
+### Cursor movement is unstable
 
-You can adjust gesture sensitivity in the source code.
+- Reduce `SMOOTHING_FACTOR` for smoother but slightly slower movement.
+- Increase `PINCH_THRESHOLD` if pinch gestures are difficult to trigger.
 
-| Parameter | Description |
-|-----------|-------------|
-| SMOOTHING FACTOR | Controls cursor smoothness |
-| PINCH THRESHOLD | Pinch detection sensitivity |
-| DRAG THRESHOLD | Drag activation sensitivity |
-| CLICK COOLDOWN | Prevents rapid repeated clicks |
+### PyAutoGUI fails on macOS or Linux
 
-Developed by **Charan Bantumilli**
+- macOS: enable Accessibility and Input Monitoring permissions for the terminal or IDE running Python.
+- Linux: ensure a graphical desktop session is running; headless environments may not support mouse control.
 
+## Limitations
 
+- The current implementation tracks at most one hand.
+- Gesture recognition depends on camera quality, lighting, and hand orientation.
+- It does not include scrolling or middle-button actions.
+- Right-click detection can be sensitive to hand pose and tracking confidence.
 
+## Contributing
+
+1. Fork the repository.
+2. Create a focused feature branch.
+3. Test changes with a webcam.
+4. Open a pull request describing the gesture or behavior that changed.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](./LICENSE) for details.
+
+## Author
+
+**Charan Bantumilli**  
+GitHub: [@CharanBantumilli](https://github.com/CharanBantumilli)
